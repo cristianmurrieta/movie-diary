@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bitácora — tu diario de cine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+<div class="reel-strip" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">●</span>
+    <div>
+      <h1>Bitácora</h1>
+      <p class="tagline">tu diario personal de cine</p>
+    </div>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Vistas">
+    <button class="tab is-active" data-view="feed" role="tab" aria-selected="true">Perfil</button>
+    <button class="tab" data-view="catalog" role="tab" aria-selected="false">Catálogo</button>
+  </nav>
+
+  <button class="btn btn-primary" id="openAddMovie">+ Añadir película</button>
+</header>
+
+<main class="app-main">
+
+  <!-- ===================== VISTA: PERFIL / FEED ===================== -->
+  <section id="view-feed" class="view is-active">
+    <div class="profile-head">
+      <div class="stat">
+        <span class="stat-num" id="statTotal">0</span>
+        <span class="stat-label">en la bitácora</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num" id="statSeen">0</span>
+        <span class="stat-label">vistas</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num" id="statWatching">0</span>
+        <span class="stat-label">viendo</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num" id="statPending">0</span>
+        <span class="stat-label">pendientes</span>
+      </div>
+    </div>
+
+    <form id="composerForm" class="composer">
+      <select id="composerMovie" class="composer-select">
+        <option value="">Post general (sin película)</option>
+      </select>
+      <textarea id="composerText" placeholder="¿Qué estás pensando de esta película?" rows="2" required></textarea>
+      <button type="submit" class="btn btn-accent">Publicar</button>
+    </form>
+
+    <div class="sprocket" aria-hidden="true"></div>
+
+    <div id="feedList" class="feed-list">
+      <p class="empty-state">Aún no hay posts. Añade una película y cuenta qué te pareció.</p>
+    </div>
+  </section>
+
+  <!-- ===================== VISTA: CATALOGO ===================== -->
+  <section id="view-catalog" class="view">
+    <div class="catalog-toolbar">
+      <input type="search" id="catalogSearch" placeholder="Buscar en tu catálogo..." />
+      <select id="catalogStatusFilter">
+        <option value="">Todos los estados</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="viendo">Viendo</option>
+        <option value="vista">Vista</option>
+      </select>
+      <input type="text" id="catalogTagFilter" placeholder="Filtrar por tag..." />
+    </div>
+
+    <div id="catalogGrid" class="catalog-grid">
+      <p class="empty-state">Tu catálogo está vacío. Usa "+ Añadir película" para empezar.</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===================== MODAL: AÑADIR PELICULA ===================== -->
+<div class="modal-overlay" id="addMovieModal">
+  <div class="modal">
+    <button class="modal-close" data-close-modal>&times;</button>
+    <h2>Añadir película</h2>
+
+    <div class="search-row">
+      <input type="text" id="tmdbSearchInput" placeholder="Busca un título en TMDB..." />
+      <button class="btn btn-accent" id="tmdbSearchBtn">Buscar</button>
+    </div>
+    <p id="tmdbHint" class="hint"></p>
+    <div id="tmdbResults" class="tmdb-results"></div>
+
+    <details class="manual-entry">
+      <summary>Añadir manualmente</summary>
+      <form id="manualForm" class="manual-form">
+        <input type="text" id="manualTitle" placeholder="Título" required />
+        <input type="text" id="manualYear" placeholder="Año de estreno (opcional)" />
+        <input type="url" id="manualPoster" placeholder="URL del póster (opcional)" />
+        <button type="submit" class="btn btn-primary">Añadir a mi catálogo</button>
+      </form>
+    </details>
+  </div>
+</div>
+
+<!-- ===================== MODAL: DETALLE DE PELICULA ===================== -->
+<div class="modal-overlay" id="movieDetailModal">
+  <div class="modal modal-wide">
+    <button class="modal-close" data-close-modal>&times;</button>
+    <div id="movieDetailContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
