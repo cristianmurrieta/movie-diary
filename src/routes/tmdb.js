@@ -1,6 +1,8 @@
 const express = require("express");
+const { requireAuth } = require("../auth");
 
 const router = express.Router();
+router.use(requireAuth);
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const IMG_BASE = "https://image.tmdb.org/t/p/w500";
 

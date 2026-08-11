@@ -1,19 +1,31 @@
-# Bitácora — tu diario personal de cine
+# Bitácora — tu diario social de cine
 
-App web para catalogar las películas que ves (pendiente / viendo / vista), ponerles rating y
-tags, y publicar comentarios tipo "post" sobre cada una en un feed estilo perfil.
+App tipo mezcla de Letterboxd (tracking de películas) + X (publicar, comentar, seguir gente).
+Cada persona crea su cuenta, cataloga lo que ve, publica reseñas y sigue a otras cuentas para
+ver sus publicaciones en un feed compartido.
 
-Stack: **Node.js + Express + SQLite** (usando el módulo `node:sqlite` que ya viene integrado
-en Node, sin dependencias nativas que compilar) en el backend, **HTML/CSS/JS vanilla** en el
-frontend (sin build step), e integración con **TMDB** para buscar películas y traer
-póster/sinopsis automáticamente.
+Stack: **Node.js + Express + SQLite** (módulo `node:sqlite` integrado en Node, sin dependencias
+nativas que compilar) en el backend, **HTML/CSS/JS vanilla** en el frontend, e integración con
+**TMDB** para buscar películas y traer póster/sinopsis automáticamente.
+
+## Funciones
+
+- **Cuentas**: registro con nombre, usuario, correo y contraseña (hasheada con `crypto.scrypt`,
+  nada de dependencias externas). Sesión por cookie httpOnly, dura 30 días.
+- **Perfil**: foto (por URL), bio, y tus **4 películas favoritas** elegidas de tu catálogo.
+- **Seguir gente**: busca usuarios desde "Personas" y agrégalos. Tu feed muestra tus posts +
+  los de quienes sigues, con hora exacta de publicación.
+- **Comentarios**: cada post del feed se puede comentar.
+- **Publicar en un solo paso**: al añadir una película eliges su estado, la calificas
+  (1 a 5 con medios puntos) y escribes la reseña todo junto — no hace falta añadir y luego
+  volver a comentar por separado.
+- **Estados**: `vista`, `por_ver` (watchlist) y `dropeada`.
+- **Catálogo por cuenta**: cada usuario tiene su propio catálogo y watchlist, independientes.
 
 ## 1. Requisitos
 
-- Node.js **22.13 o superior** (idealmente 24+) instalado en tu computadora. Esto es porque
-  la app usa el SQLite integrado de Node (`node:sqlite`) para no depender de compilar nada
-  nativo en tu máquina. Revisa tu versión con `node -v`.
-- Una API key gratuita de TMDB (opcional, solo si quieres búsqueda automática de pósters).
+- Node.js **22.13 o superior** (usa el SQLite integrado de Node, sin compilar nada nativo).
+- Una API key gratuita de TMDB (opcional, solo para la búsqueda automática de pósters).
 
 ## 2. Instalación local
 
@@ -23,20 +35,13 @@ npm install
 cp .env.example .env
 ```
 
-Abre `.env` y (opcional) pega tu API key de TMDB:
+Abre `.env` y pega tu API key de TMDB si quieres búsqueda automática (si no, usa "Añadir
+manualmente" dentro del modal de añadir película):
 
 ```
 TMDB_API_KEY=tu_api_key_aqui
 PORT=3000
 ```
-
-Para conseguir la key gratis:
-1. Crea una cuenta en https://www.themoviedb.org/
-2. Ve a Configuración → API → https://www.themoviedb.org/settings/api
-3. Genera una "API Read Access Token" (v4) o "API Key" (v3), cualquiera funciona.
-
-> Si no configuras la key, la app funciona igual: solo usa el formulario "Añadir manualmente"
-> dentro del modal de añadir película.
 
 ## 3. Correr localmente
 
@@ -44,55 +49,49 @@ Para conseguir la key gratis:
 npm start
 ```
 
-Abre http://localhost:3000 en tu navegador. La base de datos se crea sola como `data.db` en
-la carpeta del proyecto (SQLite, un solo archivo, no necesitas instalar ningún motor de BD aparte).
+Abre http://localhost:3000, crea tu cuenta y listo. `npm run dev` reinicia solo al guardar cambios.
 
-Para desarrollo con recarga automática al guardar cambios:
+## 4. Notas sobre la base de datos
 
-```bash
-npm run dev
-```
-
-## 4. Cómo se usa
-
-- **Perfil**: tu feed de posts, tipo diario. Puedes escribir un post general o ligado a una
-  película desde el selector del composer. Arriba ves contadores de tu bitácora.
-- **Catálogo**: grid de tus películas en formato ticket de cine. Filtra por texto, estado o tag.
-  Click en una tarjeta abre el detalle donde puedes cambiar estado, poner rating (estrellas),
-  editar tags y publicar posts específicos de esa película.
-- **+ Añadir película**: busca en TMDB (trae póster y sinopsis automáticamente) o usa el
-  formulario manual si prefieres cargar todo tú mismo.
+- Es un solo archivo SQLite (`data.db`), se crea solo al primer arranque.
+- **Migración automática**: si vienes de una versión anterior de este proyecto (sin cuentas,
+  con estados `pendiente/viendo/vista`), al arrancar el servidor la base de datos se actualiza
+  sola: se crean las tablas nuevas (usuarios, sesiones, seguidores, comentarios, favoritas) y
+  las películas viejas se re-mapean (`pendiente`/`viendo` → `por_ver`, `vista` se mantiene).
+  No pierdes tus datos.
 
 ## 5. Deploy
 
-Como es un solo proceso Node que sirve API + archivos estáticos, corre en cualquier hosting
-que soporte Node:
+Un solo proceso Node que sirve API + archivos estáticos, corre en cualquier host con Node:
 
-- **Railway / Render**: conecta el repo, comando de build `npm install`, comando de start
-  `npm start`. Configura la variable de entorno `TMDB_API_KEY` en el panel del servicio.
-- **Fly.io**: `fly launch`, y agrega `TMDB_API_KEY` con `fly secrets set`.
-- **VPS propio**: `git clone`, `npm install`, `npm start` (idealmente detrás de `pm2` o un
-  servicio systemd, y un reverse proxy como nginx si quieres HTTPS con dominio propio).
+- **Railway / Render**: build `npm install`, start `npm start`, variable de entorno
+  `TMDB_API_KEY` en el panel del servicio.
+- **Fly.io**: `fly launch`, `fly secrets set TMDB_API_KEY=...`.
+- **VPS propio**: `git clone`, `npm install`, `npm start` (idealmente con `pm2` o systemd,
+  y nginx como reverse proxy si quieres HTTPS con dominio propio).
 
-Nota sobre la base de datos: `data.db` es un archivo local. En hosts con filesystem efímero
-(como el free tier de algunos PaaS) el archivo puede resetearse en cada deploy — si te pasa,
-busca la opción de "persistent volume/disk" del proveedor y monta la carpeta del proyecto ahí,
-o cambia a un volumen persistente para `data.db`.
+Como varias personas van a usar la misma instalación con cuentas reales, si haces deploy en
+un host con filesystem efímero asegúrate de usar un volumen persistente para `data.db` — si
+no, se borra en cada deploy y todos pierden sus cuentas y catálogos.
 
 ## 6. Estructura del proyecto
 
 ```
 movie-diary/
-├── server.js              # arranque del servidor Express
+├── server.js
 ├── src/
-│   ├── db.js               # conexión SQLite + creación de tablas
+│   ├── db.js               # esquema SQLite + migracion automatica
+│   ├── auth.js              # hash de contraseñas, sesiones, cookies
 │   └── routes/
-│       ├── movies.js       # CRUD de películas, tags, estado, rating
-│       ├── posts.js        # feed de posts/comentarios
-│       └── tmdb.js         # proxy de búsqueda a la API de TMDB
+│       ├── auth.js          # registro, login, logout, /me
+│       ├── users.js         # perfil publico, buscar, seguir, favoritas, editar perfil
+│       ├── movies.js        # catalogo por usuario, alta combinada pelicula+reseña
+│       ├── posts.js         # feed (yo + seguidos), comentarios
+│       ├── comments.js      # eliminar comentario propio
+│       └── tmdb.js          # proxy de busqueda a TMDB
 ├── public/
 │   ├── index.html
 │   ├── styles.css
-│   └── app.js               # SPA vanilla JS (sin build step)
-└── data.db                  # se crea automáticamente al primer arranque
+│   └── app.js
+└── data.db                  # se crea solo
 ```

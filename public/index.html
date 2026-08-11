@@ -11,6 +11,45 @@
 </head>
 <body>
 
+<!-- ===================== AUTH SCREEN ===================== -->
+<div class="auth-screen" id="authScreen">
+  <div class="reel-strip" aria-hidden="true"></div>
+  <div class="auth-box">
+    <div class="brand" style="justify-content:center; margin-bottom: 24px;">
+      <span class="brand-mark">●</span>
+      <div>
+        <h1>Bitácora</h1>
+        <p class="tagline">tu diario personal de cine</p>
+      </div>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab is-active" data-auth-tab="login">Iniciar sesión</button>
+      <button class="auth-tab" data-auth-tab="register">Crear cuenta</button>
+    </div>
+
+    <form id="loginForm" class="auth-form">
+      <input type="text" id="loginIdentifier" placeholder="Usuario o correo" required autocomplete="username" />
+      <input type="password" id="loginPassword" placeholder="Contraseña" required autocomplete="current-password" />
+      <p class="hint" id="loginHint"></p>
+      <button type="submit" class="btn btn-accent">Entrar</button>
+    </form>
+
+    <form id="registerForm" class="auth-form" style="display:none">
+      <input type="text" id="registerName" placeholder="Nombre" required autocomplete="name" />
+      <input type="text" id="registerUsername" placeholder="Nombre de usuario" required autocomplete="username" />
+      <input type="email" id="registerEmail" placeholder="Correo" required autocomplete="email" />
+      <input type="password" id="registerPassword" placeholder="Contraseña (mínimo 6 caracteres)" required autocomplete="new-password" />
+      <input type="url" id="registerAvatar" placeholder="URL de foto de perfil (opcional)" />
+      <p class="hint" id="registerHint"></p>
+      <button type="submit" class="btn btn-accent">Crear cuenta</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== APP (visible tras iniciar sesion) ===================== -->
+<div id="appRoot" style="display:none">
+
 <div class="reel-strip" aria-hidden="true"></div>
 
 <header class="topbar">
@@ -23,48 +62,41 @@
   </div>
 
   <nav class="tabs" role="tablist" aria-label="Vistas">
-    <button class="tab is-active" data-view="feed" role="tab" aria-selected="true">Perfil</button>
-    <button class="tab" data-view="catalog" role="tab" aria-selected="false">Catálogo</button>
+    <button class="tab is-active" data-view="feed" role="tab" aria-selected="true">Feed</button>
+    <button class="tab" data-view="catalog" role="tab" aria-selected="false">Mi catálogo</button>
+    <button class="tab" data-view="profile" role="tab" aria-selected="false">Mi perfil</button>
   </nav>
 
-  <button class="btn btn-primary" id="openAddMovie">+ Añadir película</button>
+  <div class="user-menu">
+    <button class="btn btn-primary" id="openPeopleSearch">Personas</button>
+    <button class="btn btn-primary" id="openAddMovie">+ Añadir película</button>
+    <div class="user-badge" id="userBadge" title="Menú"></div>
+  </div>
 </header>
 
 <main class="app-main">
 
-  <!-- ===================== VISTA: PERFIL / FEED ===================== -->
+  <!-- ===================== VISTA: FEED ===================== -->
   <section id="view-feed" class="view is-active">
-    <div class="profile-head">
-      <div class="stat">
-        <span class="stat-num" id="statTotal">0</span>
-        <span class="stat-label">en la bitácora</span>
-      </div>
-      <div class="stat">
-        <span class="stat-num" id="statSeen">0</span>
-        <span class="stat-label">vistas</span>
-      </div>
-      <div class="stat">
-        <span class="stat-num" id="statWatching">0</span>
-        <span class="stat-label">viendo</span>
-      </div>
-      <div class="stat">
-        <span class="stat-num" id="statPending">0</span>
-        <span class="stat-label">pendientes</span>
-      </div>
-    </div>
-
     <form id="composerForm" class="composer">
       <select id="composerMovie" class="composer-select">
         <option value="">Post general (sin película)</option>
       </select>
-      <textarea id="composerText" placeholder="¿Qué estás pensando de esta película?" rows="2" required></textarea>
-      <button type="submit" class="btn btn-accent">Publicar</button>
+      <textarea id="composerText" placeholder="¿Qué te pareció esta película?" rows="2" required></textarea>
+      <div class="composer-row2">
+        <label class="composer-date-label">
+          Vista el
+          <input type="date" id="composerWatchedOn" />
+        </label>
+        <button type="submit" class="btn btn-accent">Publicar</button>
+      </div>
     </form>
+    <p class="feed-hint">Tip: para reseñar una película nueva usa "+ Añadir película", ahí puedes calificarla y comentarla de una vez.</p>
 
     <div class="sprocket" aria-hidden="true"></div>
 
     <div id="feedList" class="feed-list">
-      <p class="empty-state">Aún no hay posts. Añade una película y cuenta qué te pareció.</p>
+      <p class="empty-state">Aún no hay nada en tu feed. Sigue a alguien desde "Personas" o publica algo tú.</p>
     </div>
   </section>
 
@@ -74,9 +106,9 @@
       <input type="search" id="catalogSearch" placeholder="Buscar en tu catálogo..." />
       <select id="catalogStatusFilter">
         <option value="">Todos los estados</option>
-        <option value="pendiente">Pendiente</option>
-        <option value="viendo">Viendo</option>
+        <option value="por_ver">Por ver</option>
         <option value="vista">Vista</option>
+        <option value="dropeada">Dropeada</option>
       </select>
       <input type="text" id="catalogTagFilter" placeholder="Filtrar por tag..." />
     </div>
@@ -86,30 +118,80 @@
     </div>
   </section>
 
+  <!-- ===================== VISTA: PERFIL ===================== -->
+  <section id="view-profile" class="view">
+    <div id="profileContent"></div>
+  </section>
+
 </main>
+</div>
 
-<!-- ===================== MODAL: AÑADIR PELICULA ===================== -->
+<!-- ===================== MODAL: AÑADIR PELICULA (2 pasos) ===================== -->
 <div class="modal-overlay" id="addMovieModal">
-  <div class="modal">
+  <div class="modal modal-wide">
     <button class="modal-close" data-close-modal>&times;</button>
-    <h2>Añadir película</h2>
 
-    <div class="search-row">
-      <input type="text" id="tmdbSearchInput" placeholder="Busca un título en TMDB..." />
-      <button class="btn btn-accent" id="tmdbSearchBtn">Buscar</button>
+    <div id="addMovieStep1">
+      <h2>Añadir película</h2>
+      <div class="search-row">
+        <input type="text" id="tmdbSearchInput" placeholder="Busca un título en TMDB..." />
+        <button class="btn btn-accent" id="tmdbSearchBtn">Buscar</button>
+      </div>
+      <p id="tmdbHint" class="hint"></p>
+      <div id="tmdbResults" class="tmdb-results"></div>
+
+      <details class="manual-entry">
+        <summary>Añadir manualmente</summary>
+        <form id="manualForm" class="manual-form">
+          <input type="text" id="manualTitle" placeholder="Título" required />
+          <input type="text" id="manualYear" placeholder="Año de estreno (opcional)" />
+          <input type="url" id="manualPoster" placeholder="URL del póster (opcional)" />
+          <button type="submit" class="btn btn-primary">Continuar</button>
+        </form>
+      </details>
     </div>
-    <p id="tmdbHint" class="hint"></p>
-    <div id="tmdbResults" class="tmdb-results"></div>
 
-    <details class="manual-entry">
-      <summary>Añadir manualmente</summary>
-      <form id="manualForm" class="manual-form">
-        <input type="text" id="manualTitle" placeholder="Título" required />
-        <input type="text" id="manualYear" placeholder="Año de estreno (opcional)" />
-        <input type="url" id="manualPoster" placeholder="URL del póster (opcional)" />
-        <button type="submit" class="btn btn-primary">Añadir a mi catálogo</button>
+    <div id="addMovieStep2" style="display:none">
+      <button class="btn-back" id="backToStep1" type="button">&larr; volver a buscar</button>
+      <div class="confirm-header">
+        <div class="confirm-poster" id="confirmPoster"></div>
+        <div>
+          <h2 id="confirmTitle" style="font-size:20px"></h2>
+          <span class="ticket-year" id="confirmYear"></span>
+        </div>
+      </div>
+
+      <form id="confirmForm">
+        <label class="field-label">Estado</label>
+        <div class="status-choice" id="statusChoice">
+          <button type="button" class="status-option" data-status="vista">Vista</button>
+          <button type="button" class="status-option" data-status="por_ver">Por ver</button>
+          <button type="button" class="status-option" data-status="dropeada">Dropeada</button>
+        </div>
+
+        <div id="confirmRatingBlock" style="display:none">
+          <label class="field-label">Tu calificación</label>
+          <div class="stars" id="confirmStars" data-rating="0">
+            <span class="star-slot" data-index="1"><span class="star-bg">★</span><span class="star-fg" style="width:0%">★</span></span>
+            <span class="star-slot" data-index="2"><span class="star-bg">★</span><span class="star-fg" style="width:0%">★</span></span>
+            <span class="star-slot" data-index="3"><span class="star-bg">★</span><span class="star-fg" style="width:0%">★</span></span>
+            <span class="star-slot" data-index="4"><span class="star-bg">★</span><span class="star-fg" style="width:0%">★</span></span>
+            <span class="star-slot" data-index="5"><span class="star-bg">★</span><span class="star-fg" style="width:0%">★</span></span>
+          </div>
+
+          <label class="field-label">Vista el</label>
+          <input type="date" id="confirmWatchedOn" />
+        </div>
+
+        <label class="field-label">Reseña (opcional)</label>
+        <textarea id="confirmReview" rows="3" placeholder="¿Qué te pareció? Esto se publica en tu feed."></textarea>
+
+        <label class="field-label">Tags (opcional, separados por coma)</label>
+        <input type="text" id="confirmTags" placeholder="thriller, favoritas, con amigos" />
+
+        <button type="submit" class="btn btn-accent" style="margin-top:14px; width:100%">Guardar en mi bitácora</button>
       </form>
-    </details>
+    </div>
   </div>
 </div>
 
@@ -118,6 +200,43 @@
   <div class="modal modal-wide">
     <button class="modal-close" data-close-modal>&times;</button>
     <div id="movieDetailContent"></div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: PERSONAS (buscar / seguir) ===================== -->
+<div class="modal-overlay" id="peopleModal">
+  <div class="modal">
+    <button class="modal-close" data-close-modal>&times;</button>
+    <h2>Personas</h2>
+    <div class="search-row">
+      <input type="text" id="peopleSearchInput" placeholder="Buscar por nombre o usuario..." />
+    </div>
+    <div id="peopleResults" class="people-results"></div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: EDITAR PERFIL ===================== -->
+<div class="modal-overlay" id="editProfileModal">
+  <div class="modal">
+    <button class="modal-close" data-close-modal>&times;</button>
+    <h2>Editar perfil</h2>
+    <form id="editProfileForm" class="manual-form">
+      <input type="text" id="editName" placeholder="Nombre" required />
+      <input type="url" id="editAvatar" placeholder="URL de foto de perfil" />
+      <textarea id="editBio" rows="3" placeholder="Bio (opcional)"></textarea>
+      <button type="submit" class="btn btn-accent">Guardar</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== MODAL: ELEGIR 4 FAVORITAS ===================== -->
+<div class="modal-overlay" id="favoritesModal">
+  <div class="modal modal-wide">
+    <button class="modal-close" data-close-modal>&times;</button>
+    <h2>Tus 4 películas favoritas</h2>
+    <p class="hint" style="color:var(--text-muted)">Elige hasta 4 de tu catálogo. Click para agregar/quitar, el orden es el orden de click.</p>
+    <div id="favoritesPicker" class="catalog-grid" style="margin-top:16px"></div>
+    <button class="btn btn-accent" id="saveFavorites" style="margin-top:16px; width:100%">Guardar favoritas</button>
   </div>
 </div>
 
